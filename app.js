@@ -20,6 +20,7 @@
     votes: {},
     currentVoter: 0,
     revealed: false,
+    drawWinner: null,
   });
 
   let state = loadState();
@@ -322,6 +323,7 @@ increaseVoterCountButton.addEventListener('click', () => {
     state.votes = Object.fromEntries(candidates.map((name) => [name, 0]));
     state.currentVoter = 0;
     state.revealed = false;
+    state.drawWinner = null;
     setScreen('vote');
   }
 
@@ -437,9 +439,81 @@ increaseVoterCountButton.addEventListener('click', () => {
     return `${item.rank}위`;
   }
 
+  function renderDraw(candidates, winnerIndex) {
+    const step = 360 / candidates.length;
+    const segments = candidates.map((name, index) => {
+      const lightness = index % 2 === 0 ? 41 : 53;
+      const hue = (index * 137.5 + 248) % 360;
+      return `hsl(${hue} 62% ${lightness}%) ${index * step}deg ${(index + 1) * step}deg`;
+    });
+    const rotation = winnerIndex < 0 ? 0 : 360 - (winnerIndex + 0.5) * step;
+
+    return `
+      <dialog id="drawDialog" class="draw-dialog" aria-labelledby="drawTitle">
+        <h2 id="drawTitle">공동 1위 추첨</h2>
+        <div class="draw-stage" aria-hidden="true">
+          <div class="draw-wheel" style="background: conic-gradient(${segments.join(', ')}); transform: rotate(${rotation}deg)">
+            ${candidates.map((name, index) => `
+              <span class="draw-slot" style="--angle: ${(index + 0.5) * step}deg">${index + 1}</span>
+            `).join('')}
+          </div>
+        </div>
+        <ol class="draw-candidates">
+          ${candidates.map((name) => `<li>${escapeHtml(name)}</li>`).join('')}
+        </ol>
+        <p id="drawStatus" role="status">${winnerIndex < 0 ? '' : `선정된 후보 · ${escapeHtml(candidates[winnerIndex])}`}</p>
+        <div class="result-actions">
+          <button id="startDrawButton" class="primary-button" type="button" ${winnerIndex < 0 ? '' : 'disabled'}>Start</button>
+          <form method="dialog"><button class="secondary-button" type="submit">닫기</button></form>
+        </div>
+      </dialog>
+    `;
+  }
+
+  function bindDraw(candidates) {
+    const dialog = document.getElementById('drawDialog');
+    const startButton = document.getElementById('startDrawButton');
+    const status = document.getElementById('drawStatus');
+    const wheel = dialog.querySelector('.draw-wheel');
+
+    document.getElementById('drawButton').addEventListener('click', () => dialog.showModal());
+    startButton.addEventListener('click', async () => {
+      if (startButton.disabled) return;
+      startButton.disabled = true;
+      const winnerIndex = Math.floor(Math.random() * candidates.length);
+      const winner = candidates[winnerIndex];
+      state.drawWinner = winner;
+      try {
+        saveState();
+      } catch (error) {
+        state.drawWinner = null;
+        status.textContent = '추첨 결과를 저장하지 못했습니다. 다시 시도해 주세요.';
+        startButton.disabled = false;
+        return;
+      }
+
+      const rotation = 6 * 360 - (winnerIndex + 0.5) * 360 / candidates.length;
+      const transform = `rotate(${rotation}deg)`;
+      status.textContent = '추첨 중…';
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && wheel.animate) {
+        const animation = wheel.animate(
+          [{ transform: 'rotate(0deg)' }, { transform }],
+          { duration: 4200, easing: 'cubic-bezier(0.12, 0.65, 0.15, 1)' }
+        );
+        wheel.style.transform = transform;
+        await animation.finished.catch(() => {});
+      } else {
+        wheel.style.transform = transform;
+      }
+      status.textContent = `선정된 후보 · ${winner}`;
+    });
+  }
+
   function renderResult() {
     const results = getRankedResults();
     const total = state.survey.voterCount;
+    const tiedLeaders = results.filter((item) => item.rank === 1).map((item) => item.name);
+    const canDraw = tiedLeaders.length > 1;
 
     app.innerHTML = `
       <section class="screen">
@@ -466,11 +540,24 @@ increaseVoterCountButton.addEventListener('click', () => {
 
         <div class="result-actions">
           <button id="saveResultButton" class="primary-button" type="button">결과 저장</button>
+          <button id="revoteButton" class="secondary-button" type="button">재투표</button>
+          ${canDraw ? '<button id="drawButton" class="secondary-button" type="button">추첨</button>' : ''}
           <button id="newSurveyButton" class="secondary-button" type="button">새 설문 만들기</button>
         </div>
       </section>
     `;
 
+    if (canDraw) {
+      app.insertAdjacentHTML('beforeend', renderDraw(tiedLeaders, tiedLeaders.indexOf(state.drawWinner)));
+      bindDraw(tiedLeaders);
+    }
+    document.getElementById('revoteButton').addEventListener('click', () => {
+      state.votes = {};
+      state.currentVoter = 0;
+      state.revealed = false;
+      state.drawWinner = null;
+      setScreen('create');
+    });
     document.getElementById('saveResultButton').addEventListener('click', saveResultImage);
     document.getElementById('newSurveyButton').addEventListener('click', resetApp);
   }
