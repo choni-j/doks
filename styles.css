@@ -622,12 +622,22 @@ button { touch-action: manipulation; }
 
 .draw-slot {
   position: absolute;
+  width: 36cqw;
   color: #fff;
-  font-size: clamp(9px, 5cqw, 15px);
+  font-size: var(--label-size);
   font-weight: 900;
-  font-variant-numeric: tabular-nums;
+  line-height: 1.12;
+  text-align: center;
   text-shadow: 0 1px 3px #1a1029;
-  transform: rotate(var(--angle)) translateY(-38cqw) rotate(calc(-1 * var(--angle)));
+  transform: rotate(var(--angle)) translateX(29cqw) rotate(var(--flip));
+}
+
+.draw-slot > span {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .draw-hub {
@@ -707,16 +717,12 @@ button { touch-action: manipulation; }
   color: #ffe3aa;
 }
 
-.draw-candidates li span:first-child {
-  display: grid;
-  place-items: center;
-  flex: 0 0 22px;
-  height: 22px;
+.draw-swatch {
+  flex: 0 0 12px;
+  height: 12px;
+  border: 1px solid #fffc;
   border-radius: 50%;
   background: var(--candidate-color);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 800;
 }
 
 .draw-actions {
