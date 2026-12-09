@@ -441,10 +441,15 @@ increaseVoterCountButton.addEventListener('click', () => {
 
   function renderDraw(candidates, winnerIndex) {
     const step = 360 / candidates.length;
-    const segments = candidates.map((name, index) => {
-      const lightness = index % 2 === 0 ? 41 : 53;
-      const hue = (index * 137.5 + 248) % 360;
-      return `hsl(${hue} 62% ${lightness}%) ${index * step}deg ${(index + 1) * step}deg`;
+    const palette = ['#5636be', '#b3386e', '#1f548b', '#137969', '#a24c2c', '#773890'];
+    const colors = candidates.map((_, index) => palette[index % palette.length]);
+    const segments = colors.flatMap((color, index) => {
+      const start = index * step;
+      const divider = Math.min(0.7, step * 0.12);
+      return [
+        `#f7ddac ${start}deg ${start + divider}deg`,
+        `${color} ${start + divider}deg ${(index + 1) * step}deg`,
+      ];
     });
     const rotation = winnerIndex < 0 ? 0 : 360 - (winnerIndex + 0.5) * step;
 
@@ -452,17 +457,25 @@ increaseVoterCountButton.addEventListener('click', () => {
       <dialog id="drawDialog" class="draw-dialog" aria-labelledby="drawTitle">
         <h2 id="drawTitle">공동 1위 추첨</h2>
         <div class="draw-stage" aria-hidden="true">
-          <div class="draw-wheel" style="background: conic-gradient(${segments.join(', ')}); transform: rotate(${rotation}deg)">
-            ${candidates.map((name, index) => `
+          <div class="draw-wheel" style="--segments: conic-gradient(${segments.join(', ')}); transform: rotate(${rotation}deg)">
+            ${candidates.length <= 24 ? candidates.map((_, index) => `
               <span class="draw-slot" style="--angle: ${(index + 0.5) * step}deg">${index + 1}</span>
-            `).join('')}
+            `).join('') : ''}
           </div>
+          <span class="draw-hub">✦</span>
         </div>
-        <ol class="draw-candidates">
-          ${candidates.map((name) => `<li>${escapeHtml(name)}</li>`).join('')}
+        <div id="drawStatus" class="draw-status" role="status" data-phase="${winnerIndex < 0 ? 'ready' : 'winner'}">
+          <span id="drawStatusLabel">${winnerIndex < 0 ? '' : '선정된 후보'}</span>
+          <strong id="drawWinnerName">${winnerIndex < 0 ? '' : escapeHtml(candidates[winnerIndex])}</strong>
+        </div>
+        <ol class="draw-candidates" aria-label="추첨 후보">
+          ${candidates.map((name, index) => `
+            <li style="--candidate-color: ${colors[index]}" ${index === winnerIndex ? 'class="is-selected"' : ''}>
+              <span aria-hidden="true">${index + 1}</span><span>${escapeHtml(name)}</span>
+            </li>
+          `).join('')}
         </ol>
-        <p id="drawStatus" role="status">${winnerIndex < 0 ? '' : `선정된 후보 · ${escapeHtml(candidates[winnerIndex])}`}</p>
-        <div class="result-actions">
+        <div class="draw-actions">
           <button id="startDrawButton" class="primary-button" type="button" ${winnerIndex < 0 ? '' : 'disabled'}>Start</button>
           <form method="dialog"><button class="secondary-button" type="submit">닫기</button></form>
         </div>
@@ -474,6 +487,9 @@ increaseVoterCountButton.addEventListener('click', () => {
     const dialog = document.getElementById('drawDialog');
     const startButton = document.getElementById('startDrawButton');
     const status = document.getElementById('drawStatus');
+    const statusLabel = document.getElementById('drawStatusLabel');
+    const winnerName = document.getElementById('drawWinnerName');
+    const candidateRows = dialog.querySelectorAll('.draw-candidates li');
     const wheel = dialog.querySelector('.draw-wheel');
 
     document.getElementById('drawButton').addEventListener('click', () => dialog.showModal());
@@ -487,14 +503,16 @@ increaseVoterCountButton.addEventListener('click', () => {
         saveState();
       } catch (error) {
         state.drawWinner = null;
-        status.textContent = '추첨 결과를 저장하지 못했습니다. 다시 시도해 주세요.';
+        status.dataset.phase = 'error';
+        statusLabel.textContent = '추첨 결과를 저장하지 못했습니다. 다시 시도해 주세요.';
         startButton.disabled = false;
         return;
       }
 
       const rotation = 6 * 360 - (winnerIndex + 0.5) * 360 / candidates.length;
       const transform = `rotate(${rotation}deg)`;
-      status.textContent = '추첨 중…';
+      status.dataset.phase = 'spinning';
+      statusLabel.textContent = '추첨 중…';
       if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && wheel.animate) {
         const animation = wheel.animate(
           [{ transform: 'rotate(0deg)' }, { transform }],
@@ -505,7 +523,10 @@ increaseVoterCountButton.addEventListener('click', () => {
       } else {
         wheel.style.transform = transform;
       }
-      status.textContent = `선정된 후보 · ${winner}`;
+      status.dataset.phase = 'winner';
+      statusLabel.textContent = '선정된 후보';
+      winnerName.textContent = winner;
+      candidateRows[winnerIndex].classList.add('is-selected');
     });
   }
 
