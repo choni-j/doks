@@ -555,36 +555,55 @@ button { touch-action: manipulation; }
 
 
 .draw-dialog {
-  width: min(480px, calc(100% - 32px));
-  max-height: calc(100dvh - 32px);
+  color-scheme: dark;
+  width: min(460px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
   margin: auto;
-  padding: 24px;
+  padding: clamp(18px, 5vw, 32px);
   overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
+  border: 1px solid #63527d;
+  border-radius: 28px;
+  background: radial-gradient(ellipse at 50% 16%, #392560, transparent 65%), #171025;
+  color: #fcf4ff;
+  box-shadow: 0 24px 90px #0b0618b3;
 }
 
-.draw-dialog::backdrop { background: rgb(22 24 39 / 65%); }
-.draw-dialog h2 { margin: 0 0 18px; text-align: center; }
+.draw-dialog::backdrop {
+  background: rgb(15 10 26 / 76%);
+  backdrop-filter: blur(6px);
+}
+
+.draw-dialog h2 {
+  margin: 0 0 22px;
+  font-size: clamp(22px, 5vw, 28px);
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  text-align: center;
+}
 
 .draw-stage {
   position: relative;
-  width: min(100%, 300px);
-  margin: 0 auto;
-  padding-top: 10px;
+  display: grid;
+  place-items: center;
+  width: min(100%, 288px);
+  margin: 0 auto 20px;
+  padding: 8px;
+  isolation: isolate;
+  border: 1px solid #b89a65;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #fff1c9, #987347 55%, #edc88b);
+  box-shadow: 0 0 0 5px #a78ad12b, 0 15px 34px #0b061980;
 }
 
 .draw-stage::before {
   position: absolute;
-  z-index: 1;
-  top: 0;
+  z-index: 2;
+  top: -13px;
   left: 50%;
-  width: 0;
-  height: 0;
-  border-inline: 10px solid transparent;
-  border-top: 20px solid var(--text);
+  width: 28px;
+  height: 36px;
+  background: linear-gradient(115deg, #fff2c6, #f5c674 58%, #b57939);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
   transform: translateX(-50%);
   content: "";
 }
@@ -593,25 +612,140 @@ button { touch-action: manipulation; }
   position: relative;
   display: grid;
   place-items: center;
+  width: 100%;
   aspect-ratio: 1;
+  border: 2px solid #352447;
   border-radius: 50%;
-  box-shadow: var(--shadow);
+  background: radial-gradient(circle, #140a3400 53%, #140a345c 100%), var(--segments);
   container-type: inline-size;
 }
 
 .draw-slot {
   position: absolute;
-  color: white;
-  font-size: clamp(8px, 4cqw, 14px);
-  font-weight: 800;
-  transform: rotate(var(--angle)) translateY(-40cqw) rotate(calc(-1 * var(--angle)));
+  color: #fff;
+  font-size: clamp(9px, 5cqw, 15px);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 3px #1a1029;
+  transform: rotate(var(--angle)) translateY(-38cqw) rotate(calc(-1 * var(--angle)));
 }
 
-.draw-candidates {
-  margin-block: 20px 0;
-  padding-inline-start: 28px;
+.draw-hub {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 19%;
+  aspect-ratio: 1;
+  border: 2px solid #ffe7ae;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 25%, #62458e, #24163c 72%);
+  color: #ffe2a5;
+  font-size: clamp(19px, 6vw, 27px);
+  box-shadow: 0 4px 12px #1c103a80;
+}
+
+.draw-status {
+  min-height: 0;
+  text-align: center;
   overflow-wrap: anywhere;
 }
 
-#drawStatus { min-height: 1.5em; font-weight: 800; text-align: center; }
-.draw-dialog .secondary-button { width: 100%; }
+.draw-status[data-phase="spinning"],
+.draw-status[data-phase="error"] {
+  margin-bottom: 14px;
+  color: #f6ddaa;
+}
+
+.draw-status[data-phase="winner"] {
+  margin-bottom: 14px;
+  padding: 11px 16px 13px;
+  border: 1px solid #8d6d47;
+  border-radius: 16px;
+  background: linear-gradient(130deg, #5a3d34, #31213b);
+  color: #ffe3aa;
+  animation: draw-reveal 230ms ease-out;
+}
+
+.draw-status strong {
+  display: block;
+  font-size: clamp(20px, 5vw, 25px);
+  line-height: 1.25;
+}
+
+@keyframes draw-reveal {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.draw-candidates {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.draw-candidates li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  padding: 4px 10px 4px 5px;
+  border: 1px solid #624f7a;
+  border-radius: 20px;
+  background: #2e2243;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.draw-candidates li.is-selected {
+  border-color: #e7b96c;
+  background: #4a343e;
+  color: #ffe3aa;
+}
+
+.draw-candidates li span:first-child {
+  display: grid;
+  place-items: center;
+  flex: 0 0 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--candidate-color);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.draw-actions {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 9px;
+  margin-top: 19px;
+}
+
+.draw-actions button { width: 100%; min-height: 48px; }
+
+.draw-actions .primary-button {
+  background: linear-gradient(110deg, #ffe1a0, #efb96c);
+  color: #27192d;
+  box-shadow: 0 4px 15px #f3bd6333;
+}
+
+.draw-actions .secondary-button {
+  border-color: #79638f;
+  background: #302344;
+  color: #fff;
+}
+
+.draw-actions .primary-button:disabled {
+  opacity: 0.48;
+  cursor: default;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .draw-status[data-phase="winner"] { animation: none; }
+}
