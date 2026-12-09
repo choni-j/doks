@@ -552,3 +552,66 @@ button { touch-action: manipulation; }
   .app-main { padding: 0; }
   .result-capture { box-shadow: none; }
 }
+
+
+.draw-dialog {
+  width: min(480px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 24px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.draw-dialog::backdrop { background: rgb(22 24 39 / 65%); }
+.draw-dialog h2 { margin: 0 0 18px; text-align: center; }
+
+.draw-stage {
+  position: relative;
+  width: min(100%, 300px);
+  margin: 0 auto;
+  padding-top: 10px;
+}
+
+.draw-stage::before {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-inline: 10px solid transparent;
+  border-top: 20px solid var(--text);
+  transform: translateX(-50%);
+  content: "";
+}
+
+.draw-wheel {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: var(--shadow);
+  container-type: inline-size;
+}
+
+.draw-slot {
+  position: absolute;
+  color: white;
+  font-size: clamp(8px, 4cqw, 14px);
+  font-weight: 800;
+  transform: rotate(var(--angle)) translateY(-40cqw) rotate(calc(-1 * var(--angle)));
+}
+
+.draw-candidates {
+  margin-block: 20px 0;
+  padding-inline-start: 28px;
+  overflow-wrap: anywhere;
+}
+
+#drawStatus { min-height: 1.5em; font-weight: 800; text-align: center; }
+.draw-dialog .secondary-button { width: 100%; }
