@@ -457,10 +457,16 @@ increaseVoterCountButton.addEventListener('click', () => {
       <dialog id="drawDialog" class="draw-dialog" aria-labelledby="drawTitle">
         <h2 id="drawTitle">공동 1위 추첨</h2>
         <div class="draw-stage" aria-hidden="true">
-          <div class="draw-wheel" style="--segments: conic-gradient(${segments.join(', ')}); transform: rotate(${rotation}deg)">
-            ${candidates.length <= 24 ? candidates.map((_, index) => `
-              <span class="draw-slot" style="--angle: ${(index + 0.5) * step}deg">${index + 1}</span>
-            `).join('') : ''}
+          <div class="draw-wheel" style="--label-size: ${Math.min(5.4, Math.max(2.2, 48 / candidates.length))}cqw; --segments: conic-gradient(${segments.join(', ')}); transform: rotate(${rotation}deg)">
+            ${candidates.map((name, index) => {
+              const angle = (index + 0.5) * step;
+              const flip = angle > 180 ? 180 : 0;
+              return `
+                <span class="draw-slot" style="--angle: ${angle - 90}deg; --flip: ${flip}deg">
+                  <span>${escapeHtml(name)}</span>
+                </span>
+              `;
+            }).join('')}
           </div>
           <span class="draw-hub">✦</span>
         </div>
@@ -471,7 +477,7 @@ increaseVoterCountButton.addEventListener('click', () => {
         <ol class="draw-candidates" aria-label="추첨 후보">
           ${candidates.map((name, index) => `
             <li style="--candidate-color: ${colors[index]}" ${index === winnerIndex ? 'class="is-selected"' : ''}>
-              <span aria-hidden="true">${index + 1}</span><span>${escapeHtml(name)}</span>
+              <span class="draw-swatch" aria-hidden="true"></span><span>${escapeHtml(name)}</span>
             </li>
           `).join('')}
         </ol>
